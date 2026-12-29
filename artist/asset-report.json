@@ -1,0 +1,28 @@
+{
+  "bytes": 2967312,
+  "nodes": 27,
+  "meshes": 19,
+  "triangles": 108226,
+  "animations": [
+    {
+      "name": "Burger_Explode_Reassemble",
+      "channels": 7
+    }
+  ],
+  "textures": 21,
+  "layerNodes": [
+    "01_Bottom_Bun",
+    "02_Fresh_Lettuce",
+    "03_Grilled_Beef_Patty",
+    "04_Melted_Cheddar",
+    "05_Dill_Pickles",
+    "06_Burger_Sauce",
+    "07_Top_Sesame_Bun"
+  ],
+  "extensions": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_materials_clearcoat",
+    "KHR_mesh_quantization"
+  ]
+}
