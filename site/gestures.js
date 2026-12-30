@@ -1,5 +1,5 @@
 // The canvas owns just the gestures that change a pose. Page scrolling stays native elsewhere.
-export function bindGestures(canvas, onChange, {rotatable=true,expanded=false}={}) {
+export function bindGestures(canvas, onChange, {rotatable=true,expanded=false,duration=370}={}) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const cleanup = []
   const on = (el, name, fn, opts) => {
@@ -31,7 +31,7 @@ export function bindGestures(canvas, onChange, {rotatable=true,expanded=false}={
     if (transition) {
       const a=transition
       const t=Math.max(0,Math.min(1,(time-a.time)/a.duration))
-      const eased=1-(1-t)**3
+      const eased=a.duration>500 ? t*t*(3-2*t) : 1-(1-t)**3
       p=a.from+(goal-a.from)*eased
       if(a.reset)yaw=a.angle*(1-eased)
       if(t>=1){p=goal;if(a.reset)yaw=0;transition=null}
@@ -62,7 +62,8 @@ export function bindGestures(canvas, onChange, {rotatable=true,expanded=false}={
     if(!rotatable||reduce.matches||instant){
       transition=null;p=goal;if(reset)yaw=0;publish()
     } else {
-      transition={from:p,time:performance.now(),duration:reset?300:370,angle:wrap(yaw),reset}
+      const travel=Math.max(240,duration*Math.abs(goal-p))
+      transition={from:p,time:performance.now(),duration:reset?Math.max(300,travel*.65):travel,angle:wrap(yaw),reset}
       publish()
       request()
     }
@@ -167,7 +168,13 @@ export function bindGestures(canvas, onChange, {rotatable=true,expanded=false}={
   function interrupt(){stop();lastTap=null}
   on(canvas,'blur',interrupt)
   on(window,'blur',interrupt)
-  on(document,'visibilitychange',()=>{if(document.hidden)interrupt()})
+  on(document,'visibilitychange',()=>{
+    if(document.hidden) {
+      interrupt()
+      cancelAnimationFrame(frame)
+      frame=0
+    } else if(transition) request()
+  })
   publish()
   return {
     open:(instant=false)=>pose(1,false,instant),close:()=>pose(0),reset:clear,stop:interrupt,

@@ -1,4 +1,5 @@
-import * as T from './vendor/three.js'
+import * as T from './vendor/three-mcd.js'
+import {products} from './data.js'
 
 const loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder)
 const cache = new Map()
@@ -23,8 +24,9 @@ export function init(canvas) {
 
 function load(key) {
   if (!cache.has(key)) {
-    const url = '/media/'+key+'.glb'
-    cache.set(key,loader.loadAsync(url).then(({scene})=>{
+    const {glb,clip} = products[key]
+    cache.set(key,loader.loadAsync(glb).then(({scene,animations})=>{
+      if(clip && !animations.some(a=>a.name===clip)) throw Error('Missing animation: '+clip)
       scene.traverse(o=>{
         if (o.isMesh) {
           o.receiveShadow = true
@@ -35,14 +37,13 @@ function load(key) {
         }
         o.renderOrder = ({Cola_Script:8, Cola_Glass:3, Cola_Dew:5, Cola_Rim:6})[o.name] || 0
       })
-      return scene
+      return {scene,animations}
+    }).catch(error=>{
+      cache.delete(key)
+      throw error
     }))
   }
   return cache.get(key)
-}
-
-export function prepareSides(){
-  return Promise.allSettled(['fries','cola'].map(load))
 }
 
 function move({o,position,rotation},p,meal) {
@@ -69,20 +70,6 @@ function move({o,position,rotation},p,meal) {
   } else if(o.name==='Cola_Straw') {
     o.position.x += .047*p
     o.position.y += d.lift*p
-  } else if(o.name==='Chicken_Drumstick') {
-    o.position.x += .025*p
-    o.rotation.y -= .11*p
-  } else if(o.name==='Chicken_Thigh') {
-    o.position.x -= .014*p
-    o.position.y += .088*p
-    o.rotation.z += .24*p
-    o.rotation.y += .1*p
-  } else if(o.name.startsWith('Chicken_Crumb_')) {
-    o.position.x += d.travelX*p
-    o.position.y += d.travelY*p
-    o.position.z += d.travelZ*p
-    o.rotation.x += d.spin*p
-    o.rotation.z -= d.spin*p*.58
   }
 }
 
@@ -99,6 +86,8 @@ function bounds(parts, angle) {
   const c=Math.cos(angle), s=Math.sin(angle)
   for(const {mesh,points} of parts){
     const m=mesh.matrixWorld.elements
+    // STEP scale tracks also hide the fillings parented to the pie halves.
+    if(Math.hypot(m[0],m[1],m[2]) < .0001) continue
     const a=c*m[1]-s*m[2], b=c*m[5]-s*m[6], d=c*m[9]-s*m[10], off=c*m[13]-s*m[14]
     for(let j=0;j<points.length;j+=3){
       const x=points[j],y=points[j+1],z=points[j+2]
@@ -134,13 +123,6 @@ function studio() {
   return {scene,key}
 }
 
-// Fit both poses together so the carton and glass stay anchored while opening.
-function envelope(a,b) {
-  const left=Math.min(a.x-a.w/2,b.x-b.w/2), right=Math.max(a.x+a.w/2,b.x+b.w/2)
-  const bottom=Math.min(a.y-a.h/2,b.y-b.h/2), top=Math.max(a.y+a.h/2,b.y+b.h/2)
-  return {x:(left+right)/2,y:(bottom+top)/2,w:right-left,h:top-bottom}
-}
-
 export async function modelFor(id,main) {
   const meal = id==='meal'
   const keys = meal ? [main,'fries','cola'] : [id]
@@ -151,13 +133,25 @@ export async function modelFor(id,main) {
   const camera = new T.OrthographicCamera(-1,1,1,-1,.005,3)
   scene.add(rig)
   rig.add(group)
-  const moving = [], parts = [], items = {}
+  const moving = [], parts = [], items = {}, mixers = []
+  const view = products[id].camera
   for (const [i,model] of models.entries()) {
-    const o = items[keys[i]] = model.clone(true)
-    group.add(o)
+    const {clip,openTime} = products[keys[i]]
+    const o = model.scene.clone(true)
+    const placement = items[keys[i]] = new T.Group()
+    group.add(placement)
+    placement.add(o)
+    if(clip) {
+      const mixer = new T.AnimationMixer(o)
+      const action = mixer.clipAction(model.animations.find(a=>a.name===clip))
+      action.setLoop(T.LoopOnce,1)
+      action.clampWhenFinished = true
+      action.play()
+      mixers.push({mixer,openTime})
+    }
     o.traverse(child=>{
       if(child.isMesh) parts.push(sample(child))
-      if(Number.isFinite(child.userData.explodeY) || Number.isFinite(child.userData.lift) || child.name.startsWith('Chicken_')) {
+      if(!clip && (Number.isFinite(child.userData.explodeY) || Number.isFinite(child.userData.lift))) {
         moving.push({o:child,position:child.position.clone(),rotation:child.rotation.clone()})
       }
     })
@@ -168,51 +162,50 @@ export async function modelFor(id,main) {
     items.cola.position.set(.10,.002,-.017)
     items.cola.rotation.y=-.128
     items[main].rotation.y=-.09
-    if(main==='chicken') items.chicken.scale.setScalar(.83)
+    if(main==='chicken') items.chicken.scale.setScalar(.66)
   }
-  const anchored=meal || id==='fries' || id==='cola'
+  const initialYaw=view.yaw ?? 0
+  const finalYaw=view.openYaw ?? initialYaw
+  const finalAngle=view.openElevation ?? (view.fixedAngle ? view.elevation : view.elevation-.068)
+  const elevation = p => view.elevation + (finalAngle-view.elevation)*p
   function pose(p,yaw) {
     if(meal){
-      items[main].position.set(.006,main==='burger'?.052+.091*p:0,.077)
+      if(main==='burger') items.burger.position.set(.006,.052+.091*p,.077)
+      else items.chicken.position.set(.006,0,.103)
     } else {
-      rig.rotation.z = ({burger:.115,chicken:-.06,cola:-.085,fries:.10})[id]*(anchored?1:1-p)
+      rig.rotation.z = view.tilt*(view.fixedAngle?1:1-p)
     }
-    group.rotation.y = yaw+(id==='fries' ? .12 : 0)
+    group.rotation.y = yaw+initialYaw+(finalYaw-initialYaw)*p
+    for(const {mixer,openTime} of mixers) mixer.setTime(p*openTime)
     for(const part of moving) move(part,p,meal)
     group.updateWorldMatrix(true,true)
   }
   // Base zoom is tied to pose, not to yaw, to avoid pulses during rotation.
-  const elevation = p => ({meal:.15,burger:.165,chicken:.26,fries:.13,cola:.18})[id] - (anchored?0:p*.068)
   function measure(p,yaw){
     pose(p,yaw)
     return bounds(parts,elevation(p))
   }
   const frames = [measure(0,0),measure(1,0)]
-  let fixed=envelope(...frames), lastYaw=0
   function draw({progress:p,yaw}) {
     const canvas=renderer.domElement
-    const dpr = Math.min(devicePixelRatio,1.65)
+    const dpr = Math.min(devicePixelRatio,innerWidth<=760?1.4:1.65)
     const width = Math.round(canvas.clientWidth*dpr), height = Math.round(canvas.clientHeight*dpr)
     if(!width || !height) return false
     if(renderer.getContext().isContextLost()) throw Error('WebGL unavailable')
     if(renderer.domElement.width!==width || renderer.domElement.height!==height) renderer.setSize(width,height,false)
     const aspect = width/height
     const angle = elevation(p)
-    if(anchored && lastYaw!==yaw) {
-      fixed=envelope(measure(0,yaw),measure(1,yaw))
-      lastYaw=yaw
-    }
     pose(p,yaw)
-    const current = anchored ? fixed : bounds(parts,angle)
+    const current = bounds(parts,angle)
     const fit = f=>Math.max(f.h,f.w/aspect)
-    const extent = anchored ? Math.max(fit(current),fit(frames[0]),fit(frames[1])) :
-      Math.max(fit(current),fit(frames[0])*(1-p)+fit(frames[1])*p)
-    const half = extent*(meal || id==='chicken' ? .54 : .525)
+    const extent = Math.max(fit(current),fit(frames[0])*(1-p)+fit(frames[1])*p)
+    const half = extent*view.padding/2
     Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
     const cy = current.y*Math.cos(angle), cz = -current.y*Math.sin(angle)
     camera.position.set(current.x,cy+Math.sin(angle),cz+Math.cos(angle))
     camera.lookAt(current.x,cy,cz)
     camera.updateProjectionMatrix()
+    renderer.toneMappingExposure = meal && main==='chicken' ? .72 : view.exposure
     renderer.render(scene,camera)
     const shadow = canvas.parentElement.style
     shadow.setProperty('--contact',(50+25*current.h/half)+'%')
@@ -220,21 +213,28 @@ export async function modelFor(id,main) {
     canvas.dataset.drawn=p.toFixed(4)
     return true
   }
-  return {draw,dispose(){key.shadow.dispose();scene.clear()}}
+  return {draw,dispose(){
+    for(const {mixer} of mixers) {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(mixer.getRoot())
+    }
+    key.shadow.dispose()
+    scene.clear()
+  }}
 }
 
 export function disposeAll(){
   const used = new Set()
-  for(const promise of cache.values()) promise.then(model=>{
-    model.traverse(o=>{
+  const pending = [...cache.values()]
+  Promise.allSettled(pending).then(results=>{
+    for(const result of results) result.value?.scene.traverse(o=>{
       if(!o.isMesh) return
       used.add(o.geometry)
       used.add(o.material)
       for(const value of Object.values(o.material)) if(value?.isTexture) used.add(value)
     })
     for(const item of used) item.dispose()
-    used.clear()
-  }).catch(()=>{})
+  })
   cache.clear()
   environment?.dispose()
   renderer?.dispose()

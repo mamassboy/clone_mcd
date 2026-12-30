@@ -1,24 +1,22 @@
 import {bindGestures} from './gestures.js'
-import {productCopy} from './data.js'
+import {productCopy,products} from './data.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const connection = navigator.connection
-const dims = {burger:[1280,966],chicken:[1280,1042],fries:[1064,1160],cola:[424,1160],meal:[1280,960]}
-const expandedDims = {burger:[421,1160],chicken:[1245,1160],fries:[968,1160],cola:[609,1160]}
 const canvas=document.querySelector('.stage canvas')
 let library, activeStage
-function imageFor(key,air,alt,small=false) {
-  const img = new Image(...(air?expandedDims:dims)[key])
+function imageFor(key,air,alt,small=false,lazy=false) {
+  const asset=products[key].poster
+  const img = new Image(...(air?asset.expanded:asset.size))
+  if(lazy) img.loading='lazy'
   img.alt=alt
   img.draggable=false
   img.className='pic-'+key
-  const base='/media/'+key
   if (!air) {
     img.sizes=small?'(max-width:760px) 45vw, 27vw':'(max-width:760px) 88vw, 50vw'
-    const midWidth=({fries:587,cola:234})[key] || 680
-    img.srcset=base+'-mid.webp '+midWidth+'w, '+base+'.webp '+dims[key][0]+'w'
+    img.srcset=asset.srcset
   }
-  img.src=base+(air?'-air':'')+'.webp'
+  img.src=air?asset.air:asset.src
   return img
 }
 
@@ -26,16 +24,17 @@ export function makeStage(slot) {
   const section=slot.closest('.showcase')
   const hint=section.querySelector('.instructions')
   const poster=slot.querySelector('.poster')
-  const fries=slot.id==='fries-stage'
+  const hero=slot.id==='hero-stage'
   let id,main,product,model,gestures,state
   let visible=false, primary=false, started=false, version=0, frame=0, open=false
   const canAnimate=()=>!reduced.matches && !connection?.saveData && !!window.WebGL2RenderingContext
   let enabled=canAnimate()
   const hintId=slot.id+'-guide'
+  const gesture=matchMedia('(pointer: coarse)').matches?'Usap':'Gulir'
   hint.innerHTML='<button type="button" aria-expanded="false" aria-controls="'+hintId+'">'+
     '<svg class="icon"><use href="#i-rotate"/></svg><span>'+
-    (matchMedia('(pointer: coarse)').matches?'Tekan lama untuk memutar':'Tahan untuk memutar')+'</span></button>'+
-    '<div id="'+hintId+'" hidden><strong>Kontrol 3D</strong><p>Gulir atau usap ke atas untuk membuka, ke bawah untuk menyatukan. Geser mendatar untuk memutar. Klik atau ketuk dua kali untuk kembali ke awal.</p><p>Keyboard: gunakan tombol panah, lalu Home atau Esc untuk kembali.</p></div>'
+    gesture+' ↑ untuk buka · Tahan untuk putar</span></button>'+
+    '<div id="'+hintId+'" hidden><strong>Coba gerakkan produknya</strong><p>Gulir atau usap ke atas untuk membuka, ke bawah untuk menyatukan. Geser mendatar untuk memutar. Klik atau ketuk dua kali untuk kembali ke awal.</p><p>Gunakan tombol panah, lalu Home atau Esc untuk kembali.</p></div>'
   hint.hidden=true
   const tip=hint.querySelector('button'), guide=hint.querySelector('div')
   function closeTip(){guide.hidden=true;tip.setAttribute('aria-expanded','false')}
@@ -48,6 +47,8 @@ export function makeStage(slot) {
 
   function bindControls(){
     gestures?.dispose()
+    const hasClip=product.clip || (id==='meal' && products[main].clip)
+    const duration=id==='pie' ? 1450 : hasClip ? 740 : 370
     gestures=bindGestures(slot,pose=>{
       state=pose
       if(Boolean(pose.target)!==open){
@@ -56,7 +57,7 @@ export function makeStage(slot) {
         if(!model) showPoster()
       }
       invalidate()
-    },{rotatable:!!model,expanded:open})
+    },{rotatable:!!model,expanded:open,duration})
     slot.setAttribute('role','application')
     slot.setAttribute('aria-label',product.alt+'. '+slot.getAttribute('aria-label'))
     poster.setAttribute('aria-hidden','true')
@@ -71,10 +72,10 @@ export function makeStage(slot) {
       poster.removeAttribute('role')
       poster.removeAttribute('aria-label')
       const initial=poster.querySelector('img')
-      if(!open && initial?.getAttribute('src')==='/media/'+id+'.webp' && poster.childElementCount===1){
+      if(!open && initial?.getAttribute('src')===product.poster.src && poster.childElementCount===1){
         initial.className='pic-'+id
         initial.alt=product.alt
-      }else poster.replaceChildren(imageFor(id,open,product.alt))
+      }else poster.replaceChildren(imageFor(id,open,product.alt,false,!hero && !visible))
     }
     slot.style.removeProperty('--contact')
     slot.style.removeProperty('--spread')
@@ -127,7 +128,7 @@ export function makeStage(slot) {
     if(visible && !frame && model && activeStage===stage) frame=requestAnimationFrame(paint)
   }
   async function start(){
-    if(started || !id || !enabled) return
+    if(started || !id || !enabled || document.hidden || !visible) return
     started=true
     const current=version
     try {
@@ -140,7 +141,6 @@ export function makeStage(slot) {
       bindControls()
       hint.hidden=false
       if(!activeStage || primary || slot.matches(':focus, :hover')) activate()
-      if(id==='burger') library.prepareSides()
     } catch { if(current===version) fallback() }
   }
   function select(key,variant='burger',expanded=false){
@@ -156,7 +156,7 @@ export function makeStage(slot) {
     slot.dataset.item=key
     showPoster()
     bindControls()
-    if(!fries || visible) start()
+    start()
   }
   const interactions=['focus','pointerdown','wheel','keydown']
   for(const type of interactions) slot.addEventListener(type,activate,{passive:true})
@@ -167,7 +167,10 @@ export function makeStage(slot) {
     if(visible){
       start()
       if(!activeStage || primary) activate()
-    } else park()
+    } else {
+      if(started && !model) { version++; started=false }
+      park()
+    }
   },{threshold:[0,.55]})
   const resize=new ResizeObserver(invalidate)
   observe.observe(slot)
@@ -175,13 +178,16 @@ export function makeStage(slot) {
   function refresh(){
     if(enabled===canAnimate()) return
     enabled=canAnimate()
-    select(id,main,open)
+    if(id) select(id,main,open)
   }
   const lost=()=>{if(model)fallback()}
   canvas.addEventListener('webglcontextlost',lost)
   reduced.addEventListener('change',refresh)
   connection?.addEventListener('change',refresh)
-  document.addEventListener('visibilitychange',invalidate)
+  function visibility(){
+    if(!document.hidden) {start();invalidate()}
+  }
+  document.addEventListener('visibilitychange',visibility)
   return {select, dispose(){
     version++
     release()
@@ -192,7 +198,7 @@ export function makeStage(slot) {
     tip.onclick=hint.onfocusout=null
     document.removeEventListener('click',outside)
     document.removeEventListener('keydown',escape)
-    document.removeEventListener('visibilitychange',invalidate)
+    document.removeEventListener('visibilitychange',visibility)
     reduced.removeEventListener('change',refresh)
     connection?.removeEventListener('change',refresh)
   }}
