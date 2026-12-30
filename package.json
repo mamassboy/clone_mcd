@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "node tools/server.js",
     "preview": "node tools/server.js --preview",
@@ -11,5 +13,8 @@
     "lint": "node tools/check.js",
     "test": "node --test tests/unit.test.js",
     "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
   }
 }

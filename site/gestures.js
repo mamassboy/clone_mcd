@@ -13,7 +13,7 @@ export function bindGestures(canvas, onChange) {
   canvas.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight Home Escape Space')
   Object.assign(canvas.style,{touchAction:'pan-y pinch-zoom',cursor:'grab',userSelect:'none',webkitTouchCallout:'none',webkitUserSelect:'none'})
   let p=0, goal=0, yaw=0, transition=null, frame=0, press=null, lastTap=null
-  let hold=0, spinning=false, stamp=0, lastWheel=0, captureWheel=false, keySpin=false
+  let hold=0, spinning=false, stamp=0, keySpin=false
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
   function publish(){
     const state={progress:p, target:goal, yaw, spinning, dragging:!!press?.drag}
@@ -43,6 +43,7 @@ export function bindGestures(canvas, onChange) {
   }
   function turnOn(){
     if (transition?.reset) transition.reset=false
+    lastTap=null
     spinning=true;stamp=performance.now();publish();request()
   }
   function stop(){
@@ -66,25 +67,16 @@ export function bindGestures(canvas, onChange) {
     return true
   }
   function clear(instant=false){
-    stop();lastTap=null;captureWheel=false;lastWheel=0
+    stop();lastTap=null
     pose(0,true,instant)
   }
   on(canvas,'wheel',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
-    const now=performance.now()
-    const requested=e.deltaY<0?1:0
-    const repeatedBurst=captureWheel && now-lastWheel<110
-    // Trackpad momentum can produce many events. Don't restart the tween.
-    if(requested!==goal){
-      if(!repeatedBurst||Math.abs(e.deltaY)>=1||e.deltaMode!==0)pose(requested)
-      captureWheel=true
-    } else captureWheel=!!(repeatedBurst&&transition)
-    if(captureWheel&&e.cancelable)e.preventDefault()
-    lastWheel=now
+    // Consume only a change of target. Further scrolling belongs to the page.
+    if(pose(e.deltaY<0) && e.cancelable)e.preventDefault()
   },{passive:false})
   function down(kind,id,x,y,at) {
     stop()
-    if(transition?.reset)transition.reset=false
     press={id,kind,x,y,at,drag:false,swipe:false,consumed:false,firstYaw:yaw}
     canvas.style.cursor='grabbing'
     hold=setTimeout(()=>{if(press&&!press.drag&&!press.swipe)turnOn()},185)
@@ -92,15 +84,20 @@ export function bindGestures(canvas, onChange) {
   function move(x,y,e){
     const start=press
     if(!start)return
+    if(start.kind==='touch' && spinning){
+      if(e.cancelable)e.preventDefault()
+      return
+    }
     const dx=x-start.x,dy=y-start.y
     if(!start.drag&&!start.swipe&&Math.max(Math.abs(dx),Math.abs(dy))>6){
       clearTimeout(hold)
       if(Math.abs(dx)>Math.abs(dy)){
+        if(transition?.reset)transition.reset=false
         start.drag=true;start.firstYaw=yaw
       } else if(start.kind==='touch'){
         start.swipe=true
         start.consumed=pose(dy<0)
-      } else { start.moved=true;return }
+      } else return
       spinning=false
     }
     if(start.drag){
@@ -162,14 +159,15 @@ export function bindGestures(canvas, onChange) {
     e.preventDefault()
   })
   on(window,'keyup',e=>{if(e.key===' '&&keySpin)stop()})
-  on(canvas,'blur',stop)
-  on(window,'blur',stop)
-  on(document,'visibilitychange',()=>{if(document.hidden)stop()})
+  function interrupt(){stop();lastTap=null}
+  on(canvas,'blur',interrupt)
+  on(window,'blur',interrupt)
+  on(document,'visibilitychange',()=>{if(document.hidden)interrupt()})
   publish()
   return {
-    open:(instant=false)=>pose(1,false,instant),close:()=>pose(0),reset:clear,stop,
+    open:(instant=false)=>pose(1,false,instant),close:()=>pose(0),reset:clear,stop:interrupt,
     dispose(){
-      stop()
+      interrupt()
       cleanup.splice(0).forEach(fn=>fn());clearTimeout(hold);cancelAnimationFrame(frame)
       press=null
       // Keep width and height managed by the renderer.

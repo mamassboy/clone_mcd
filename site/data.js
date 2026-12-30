@@ -5,7 +5,12 @@ export const channels = {
   menu: {label:'Lihat menu resmi', href:official+'/menu/'},
   promo: {label:'Cek promo terbaru', href:official+'/promo'},
   locations: {label:'Cari restoran', href:official+'/locations'},
-  offer: null // Only publish verified terms, with an explicit inclusive end date (WIB).
+  offer: {
+    label:'Lihat ketentuan misi',
+    href:official+'/promo/misi-akhir-tahun-mcd',
+    start:'2026-12-01', end:'2026-12-31',
+    terms:'Misi Akhir Tahun McD berlangsung 1–31 Desember 2026. Buka satu stiker setiap hari di aplikasi McDonald’s dan selesaikan misinya untuk mengumpulkan XP.'
+  }
 }
 export function validOffer(offer, date = new Date()) {
   if (!offer?.terms || !offer.href || !offer.end || !offer.start) return false

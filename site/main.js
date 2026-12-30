@@ -20,11 +20,24 @@ for(const a of all('[data-link]')){
   a.target='_blank'
   a.rel='noopener noreferrer'
 }
-if(validOffer(channels.offer)) {
-  const {terms,href}=channels.offer
-  find('#promo p').textContent=terms
-  find('#promo a').href=href
+const promoCopy=find('#promo p').textContent
+function updatePromo(){
+  const promo=validOffer(channels.offer) ? channels.offer : channels.promo
+  find('#promo p').textContent=promo.terms ?? promoCopy
+  find('#promo a').href=promo.href
+  find('#promo a span').textContent=promo.label
 }
+// Also expire the offer if the page stays open over midnight in Jakarta.
+let promoTimer
+function schedulePromo(){
+  clearTimeout(promoTimer)
+  updatePromo()
+  const day=86400000
+  promoTimer=setTimeout(schedulePromo,day-(Date.now()+7*3600000)%day)
+}
+schedulePromo()
+document.addEventListener('visibilitychange',updatePromo)
+window.addEventListener('pageshow',event=>{if(event.persisted) schedulePromo()})
 function menu(show,focus=false) {
   topbar.classList.toggle('expanded',show)
   toggle.setAttribute('aria-expanded',String(show))
@@ -65,6 +78,7 @@ function select(index,variant='burger',force=false) {
   find('a.more',hero).hidden=key!=='meal'
   all('[data-main]').forEach(b=>b.setAttribute('aria-pressed',String(main===b.dataset.main)))
   all('.thumbnails button').forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+  find('span',thumbRow).textContent=key==='meal'?'Burger saja':products.burger.label
   stage.select(key,main)
   if(!initial) {
     animate(heading,7)
@@ -93,16 +107,27 @@ find('.hero button.more').onclick=()=>{
 }
 all('[data-main]').forEach(b=>b.onclick=()=>select(3,b.dataset.main))
 let down=null
+function slideDirection(x,y){
+  if(!down) return 0
+  const dx=x-down[0],dy=y-down[1]
+  if(Math.abs(dx)<=40 || Math.abs(dx)<=1.4*Math.abs(dy)) return 0
+  return dx<0?1:-1
+}
 heading.addEventListener('pointerdown',e=>{
   if(!e.isPrimary || e.button!==0) return
   down=[e.clientX,e.clientY]
   heading.setPointerCapture(e.pointerId)
 })
+// Consume horizontal swipes only. Otherwise a flick can suppress the next tap.
+heading.addEventListener('touchmove',e=>{
+  if(e.touches.length!==1){down=null;return}
+  const touch=e.touches[0]
+  if(e.cancelable && slideDirection(touch.clientX,touch.clientY)) e.preventDefault()
+},{passive:false})
 heading.addEventListener('pointercancel',()=>{down=null})
 heading.addEventListener('pointerup',e=>{
-  if(!down) return
-  const dx=e.clientX-down[0],dy=e.clientY-down[1]
-  if(Math.abs(dx)>40 && Math.abs(dx)>1.4*Math.abs(dy)) select(current+(dx<0?1:-1))
+  const step=slideDirection(e.clientX,e.clientY)
+  if(step) select(current+step)
   down=null
 })
 find('#kentang .detail').textContent=products.fries.detail
@@ -123,6 +148,7 @@ function updateHeader(){
 }
 window.addEventListener('scroll',updateHeader,{passive:true})
 window.addEventListener('pagehide',event=>{
+  clearTimeout(promoTimer)
   if(event.persisted) return
   stage.dispose()
   side.dispose()

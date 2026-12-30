@@ -26,11 +26,10 @@ fs.writeFileSync(base+'OFL.txt',viewer.split('</script><!-- ').pop().split(' -->
 for(const [id,dir] of Object.entries({burger:'Aset/Double-Melt-Burger-3D/burger/',fries:'Aset/',cola:'Aset/',chicken:chicken+'Web/'})){
   fs.copyFileSync(dir+id+'-optimized.glb',base+id+'.glb')
 }
-fs.copyFileSync('Aset/McD-Gestur-Web/McD-Gestur-Web/src/gestures.js','site/gestures.js')
 
 async function prepare(){
   const files = {
-    burger:sides+'Burger.png', 'burger-air':'Aset/Double-Melt-Burger-3D/burger/burger-exploded.png',
+    burger:sides+'Burger.png', 'burger-air':kit+'PNG/03-Lapisan.png',
     chicken:chicken+'Figma/chicken.png', 'chicken-air':chicken+'Figma/chicken-open.png',
     cola:sides+'Cola.png', 'cola-air':sides+'Cola-Air.png', fries:sides+'Fries.png',
     'fries-air':sides+'Fries-Air.png', meal:sides+'Paket.png'

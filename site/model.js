@@ -4,8 +4,11 @@ const loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder)
 const cache = new Map()
 let renderer, environment
 
-function init() {
-  const gl = new T.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'high-performance' })
+export function init(canvas) {
+  if(renderer) return
+  const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'})
+  if(!context) throw Error('WebGL 2 unavailable')
+  const gl = new T.WebGLRenderer({canvas,context,antialias:true,alpha:true})
   gl.toneMapping = T.ACESFilmicToneMapping
   gl.toneMappingExposure = 1.02
   gl.shadowMap.enabled = true
@@ -36,6 +39,10 @@ function load(key) {
     }))
   }
   return cache.get(key)
+}
+
+export function prepareSides(){
+  return Promise.allSettled(['fries','cola'].map(load))
 }
 
 function move({o,position,rotation},p,meal) {
@@ -127,12 +134,17 @@ function studio() {
   return {scene,key}
 }
 
-// One shared WebGL renderer. Each stage keeps its last frame when both are in view.
+// Fit both poses together so the carton and glass stay anchored while opening.
+function envelope(a,b) {
+  const left=Math.min(a.x-a.w/2,b.x-b.w/2), right=Math.max(a.x+a.w/2,b.x+b.w/2)
+  const bottom=Math.min(a.y-a.h/2,b.y-b.h/2), top=Math.max(a.y+a.h/2,b.y+b.h/2)
+  return {x:(left+right)/2,y:(bottom+top)/2,w:right-left,h:top-bottom}
+}
+
 export async function modelFor(id,main) {
   const meal = id==='meal'
   const keys = meal ? [main,'fries','cola'] : [id]
   const models = await Promise.all(keys.map(load))
-  if(!renderer) init()
   const {scene,key} = studio()
   const group = new T.Group()
   const rig = new T.Group()
@@ -158,31 +170,43 @@ export async function modelFor(id,main) {
     items[main].rotation.y=-.09
     if(main==='chicken') items.chicken.scale.setScalar(.83)
   }
+  const anchored=meal || id==='fries' || id==='cola'
   function pose(p,yaw) {
     if(meal){
       items[main].position.set(.006,main==='burger'?.052+.091*p:0,.077)
     } else {
-      rig.rotation.z = ({burger:.115,chicken:-.06,cola:-.085,fries:.10})[id]*(1-p)
+      rig.rotation.z = ({burger:.115,chicken:-.06,cola:-.085,fries:.10})[id]*(anchored?1:1-p)
     }
     group.rotation.y = yaw+(id==='fries' ? .12 : 0)
     for(const part of moving) move(part,p,meal)
     group.updateWorldMatrix(true,true)
   }
   // Base zoom is tied to pose, not to yaw, to avoid pulses during rotation.
-  const elevation = p => ({meal:.15,burger:.165,chicken:.26,fries:.13,cola:.18})[id] - p*.068
-  const frames = [0,1].map(p=>{pose(p,0); return bounds(parts,elevation(p))})
-  function draw(canvas,{progress:p,yaw}) {
+  const elevation = p => ({meal:.15,burger:.165,chicken:.26,fries:.13,cola:.18})[id] - (anchored?0:p*.068)
+  function measure(p,yaw){
+    pose(p,yaw)
+    return bounds(parts,elevation(p))
+  }
+  const frames = [measure(0,0),measure(1,0)]
+  let fixed=envelope(...frames), lastYaw=0
+  function draw({progress:p,yaw}) {
+    const canvas=renderer.domElement
     const dpr = Math.min(devicePixelRatio,1.65)
     const width = Math.round(canvas.clientWidth*dpr), height = Math.round(canvas.clientHeight*dpr)
-    if(!width || !height) return
+    if(!width || !height) return false
     if(renderer.getContext().isContextLost()) throw Error('WebGL unavailable')
     if(renderer.domElement.width!==width || renderer.domElement.height!==height) renderer.setSize(width,height,false)
     const aspect = width/height
-    pose(p,yaw)
     const angle = elevation(p)
-    const current = bounds(parts,angle)
+    if(anchored && lastYaw!==yaw) {
+      fixed=envelope(measure(0,yaw),measure(1,yaw))
+      lastYaw=yaw
+    }
+    pose(p,yaw)
+    const current = anchored ? fixed : bounds(parts,angle)
     const fit = f=>Math.max(f.h,f.w/aspect)
-    const extent = Math.max(fit(current),fit(frames[0])*(1-p)+fit(frames[1])*p)
+    const extent = anchored ? Math.max(fit(current),fit(frames[0]),fit(frames[1])) :
+      Math.max(fit(current),fit(frames[0])*(1-p)+fit(frames[1])*p)
     const half = extent*(meal || id==='chicken' ? .54 : .525)
     Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
     const cy = current.y*Math.cos(angle), cz = -current.y*Math.sin(angle)
@@ -190,14 +214,11 @@ export async function modelFor(id,main) {
     camera.lookAt(current.x,cy,cz)
     camera.updateProjectionMatrix()
     renderer.render(scene,camera)
-    if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height}
-    const ctx = canvas.getContext('2d')
-    ctx.globalCompositeOperation = 'copy'
-    ctx.drawImage(renderer.domElement,0,0)
     const shadow = canvas.parentElement.style
     shadow.setProperty('--contact',(50+25*current.h/half)+'%')
     shadow.setProperty('--spread',(43*current.w/(half*aspect))+'%')
     canvas.dataset.drawn=p.toFixed(4)
+    return true
   }
   return {draw,dispose(){key.shadow.dispose();scene.clear()}}
 }
