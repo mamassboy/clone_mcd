@@ -1,0 +1,11 @@
+.work/
+dist/
+node_modules/
+.npm-cache/
+*.log
+/Aset/
+/*.png
+/McD-*.txt
+*.blend
+*.zip
+.env*

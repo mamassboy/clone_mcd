@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#bd101c">
+  <title>Double Melt • Konsep McDonald’s Indonesia — DC Technologies</title>
+  <meta name="description" content="Buka lapisan Double Melt, putar ayam krispi, dan pilih paket dalam pengalaman 3D independen oleh DC Technologies. Temukan menu, promo dan restoran resmi McDonald’s Indonesia.">
+  <meta property="og:title" content="Double Melt — DC Technologies">
+  <meta property="og:image" content="/media/double-melt.jpg">
+  <meta property="og:description" content="Konsep independen McDonald’s Indonesia dalam 3D.">
+  <link rel="icon" href="/media/arches.svg" type="image/svg+xml">
+  <link rel="preload" href="/media/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/media/burger.webp" as="image" imagesrcset="/media/burger-mid.webp 680w, /media/burger.webp 1280w" imagesizes="(max-width:760px) 88vw, 50vw" fetchpriority="high">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body data-product="burger">
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 32 24"><path d="M12 18C5 17 1 15 1 12c0-4 7-7 15-7s15 3 15 7c0 3-4 5-11 6m4-4-4 4 5 3"/><path d="M12 9v6m4-7v8m4-7v5" opacity=".7"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m4 4 16 16M4 20 20 4"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="m4 7-1 14h18L20 7ZM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+  </svg>
+  <a class="skip" href="#kentang">Lewati ke kentang</a>
+  <a class="skip" href="#menu">Lewati ke menu</a>
+  <header id="topbar">
+    <div class="wrap header-inner">
+      <a class="brand" href="#beranda" aria-label="McDonald’s, kembali ke awal"><img src="/media/arches.svg" width="58" height="51" alt="McDonald’s"></a>
+      <nav id="nav" aria-label="Navigasi utama">
+        <a href="#menu">Menu</a><a href="#promo">Promo</a>
+        <a href="#restoran"><svg class="icon"><use href="#i-pin"/></svg>Cari restoran</a>
+      </nav>
+      <a class="pill official" data-link="menu"><svg class="icon"><use href="#i-bag"/></svg><span>Lihat menu resmi</span><svg class="icon ext"><use href="#i-ext"/></svg></a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="Buka navigasi"><svg class="icon"><use href="#i-menu"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="beranda" class="hero" aria-roledescription="karusel" aria-label="Pilihan produk" tabindex="-1">
+      <div class="wrap hero-layout">
+        <div class="showcase">
+          <div class="heading" aria-live="polite" aria-atomic="true">
+            <p class="category">Burger sapi</p>
+            <h1><span>Double</span> <span>Melt</span></h1>
+          </div>
+          <div class="visual">
+            <div class="swoop" aria-hidden="true"></div>
+            <div class="seeds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="stage" id="hero-stage">
+              <div class="poster"><img width="1490" height="1125" src="/media/burger.webp" srcset="/media/burger-mid.webp 680w, /media/burger.webp 1280w" sizes="(max-width:760px) 88vw, 50vw" fetchpriority="high" alt="Burger Double Melt"></div>
+              <canvas hidden></canvas>
+            </div>
+            <div class="instructions"></div>
+          </div>
+          <div class="body-copy">
+            <p class="detail">Dua patty sapi, dua lapis keju leleh, dan acar renyah di antara roti bertabur wijen.</p>
+            <div class="variant" role="group" aria-label="Pilihan isi paket" hidden>
+              <button data-main="burger" aria-pressed="true">Burger</button><button data-main="chicken" aria-pressed="false">Ayam</button>
+            </div>
+            <div class="actions">
+              <button class="pill action"><svg class="icon"><use href="#i-layers"/></svg><span>Buka lapisan</span></button>
+              <button class="more"><span>Lihat paket</span><svg class="icon"><use href="#i-arrow"/></svg></button>
+              <a class="more" data-link="menu" hidden>Menu resmi<svg class="icon"><use href="#i-ext"/></svg></a>
+            </div>
+          </div>
+        </div>
+        <div class="slider-controls">
+          <div class="arrows">
+            <button class="round prev" aria-label="Banner sebelumnya"><svg class="icon"><use href="#i-arrow"/></svg></button>
+            <span class="count"><strong>01</strong><span>/</span>04</span>
+            <button class="round next" aria-label="Banner selanjutnya"><svg class="icon"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div class="thumbnails" role="group" aria-label="Pilih banner"></div>
+          <a class="scroll" href="#kentang">Gulir ke bawah<svg class="icon"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="kentang" tabindex="-1" aria-labelledby="fries-title">
+      <div class="wrap showcase">
+        <div class="heading">
+          <p class="category">Menu pendamping</p>
+          <h2 id="fries-title"><span>Kentang</span> <span>dulu?</span></h2>
+        </div>
+        <div class="visual">
+          <div class="swoop" aria-hidden="true"></div>
+          <div class="stage" id="fries-stage">
+            <div class="poster"><img width="1302" height="1420" loading="lazy" src="/media/fries.webp" alt="Kentang goreng McDonald’s"></div>
+            <canvas hidden></canvas>
+          </div>
+          <div class="instructions"></div>
+        </div>
+        <div class="body-copy">
+          <p class="detail"></p>
+          <div class="actions">
+            <button class="pill action"><svg class="icon"><use href="#i-layers"/></svg><span>Terbangkan kentang</span></button>
+            <button class="more"><span>Lihat paket</span><svg class="icon"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="menu" tabindex="-1" class="wrap">
+      <div class="section-head"><h2>Menu pilihan</h2>
+        <a class="more" data-link="menu">Lihat menu resmi<svg class="icon"><use href="#i-ext"/></svg></a></div>
+      <div class="choices"></div>
+    </section>
+    <div class="services">
+      <section id="promo" tabindex="-1">
+        <svg viewBox="0 0 180 148" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <g transform="rotate(-17 90 74)"><path d="M24 31h132v30a13 13 0 0 0 0 26v30H24V87a13 13 0 0 0 0-26Z"/><path d="M115 33v8m0 15v10m0 16v10m0 16v8M54 94l33-41"/><circle cx="55" cy="60" r="8"/><circle cx="86" cy="87" r="8"/></g><path d="M14 17l11 10M40 8l2 12m103 99 9 11m-27-7-1 14"/>
+        </svg>
+        <div><h2>Promo McD</h2><p>Cek penawaran, masa berlaku, dan cara pakainya di situs McDonald’s Indonesia.</p>
+        <a data-link="promo" class="more">Cek promo terbaru<svg class="icon"><use href="#i-ext"/></svg></a></div>
+      </section>
+      <section id="restoran" tabindex="-1">
+        <svg viewBox="0 0 180 148" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M15 131h150M28 129V80m124 0v50M20 64l15-32h75m42 16 8 16v5a14 13 0 0 1-28 0 14 13 0 0 1-28 0 14 13 0 0 1-28 0 14 13 0 0 1-28 0 14 13 0 0 1-28 0ZM20 64h140M48 64l9-32M76 64l3-32m25 32-3-32M45 95h41v22H45Zm61 35V95h25v35"/>
+          <path d="M155 27c0 13-20 32-20 32s-20-19-20-32a20 20 0 0 1 40 0Z" fill="var(--red)"/><circle cx="135" cy="27" r="7"/>
+        </svg>
+        <div><h2>McD terdekat</h2><p>Temukan restoran di sekitarmu dan lihat fasilitas yang tersedia di tiap gerai.</p>
+        <a class="more" data-link="locations">Cari restoran<svg class="icon"><use href="#i-ext"/></svg></a></div>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#beranda" aria-label="Kembali ke awal"><img width="58" height="51" src="/media/arches.svg" alt="McDonald’s"></a>
+      <div><strong>Konsep independen oleh DC Technologies</strong><p>Double Melt dan paket di sini adalah visualisasi konsep. Pilihanmu tidak dikirim sebagai pesanan.</p></div>
+      <a class="round" href="#beranda" aria-label="Ke atas"><svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+  </footer>
+</body>
+</html>
