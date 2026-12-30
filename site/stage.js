@@ -24,7 +24,6 @@ function imageFor(key,air,alt,small=false) {
 
 export function makeStage(slot) {
   const section=slot.closest('.showcase')
-  const button=section.querySelector('.action')
   const hint=section.querySelector('.instructions')
   const poster=slot.querySelector('.poster')
   const fries=slot.id==='fries-stage'
@@ -47,11 +46,20 @@ export function makeStage(slot) {
   document.addEventListener('keydown',escape)
   hint.onfocusout=e=>{if(!hint.contains(e.relatedTarget)) closeTip()}
 
-  function setOpen(value) {
-    open=!!value
-    button.setAttribute('aria-pressed',String(open))
-    button.querySelector('span').textContent=product.action[Number(open)]
-    slot.classList.toggle('expanded',open)
+  function bindControls(){
+    gestures?.dispose()
+    gestures=bindGestures(slot,pose=>{
+      state=pose
+      if(Boolean(pose.target)!==open){
+        open=Boolean(pose.target)
+        slot.classList.toggle('expanded',open)
+        if(!model) showPoster()
+      }
+      invalidate()
+    },{rotatable:!!model,expanded:open})
+    slot.setAttribute('role','application')
+    slot.setAttribute('aria-label',product.alt+'. '+slot.getAttribute('aria-label'))
+    poster.setAttribute('aria-hidden','true')
   }
   function showPoster(){
     poster.classList.toggle('assembled',id==='meal' && (open || main==='chicken'))
@@ -106,6 +114,7 @@ export function makeStage(slot) {
     release()
     slot.classList.remove('interactive')
     showPoster()
+    bindControls()
   }
   function paint(){
     frame=0
@@ -128,17 +137,8 @@ export function makeStage(slot) {
       const result=await library.modelFor(id,main)
       if(current!==version) return result.dispose()
       model=result
-      const queued=open
-      gestures=bindGestures(slot,pose=>{
-        state=pose
-        if(Boolean(pose.target)!==open) setOpen(pose.target)
-        invalidate()
-      })
-      slot.setAttribute('role','application')
-      slot.setAttribute('aria-label',product.alt+'. '+slot.getAttribute('aria-label'))
-      poster.setAttribute('aria-hidden','true')
+      bindControls()
       hint.hidden=false
-      if(queued) gestures.open(true)
       if(!activeStage || primary || slot.matches(':focus, :hover')) activate()
       if(id==='burger') library.prepareSides()
     } catch { if(current===version) fallback() }
@@ -149,22 +149,14 @@ export function makeStage(slot) {
     id=key
     main=variant
     product=productCopy(id,main)
-    setOpen(expanded)
+    open=expanded
+    slot.classList.toggle('expanded',open)
     started=false
     slot.classList.toggle('interactive',enabled)
     slot.dataset.item=key
     showPoster()
+    bindControls()
     if(!fries || visible) start()
-  }
-  button.onclick=()=>{
-    if(gestures) {
-      activate()
-      if(open) gestures.close()
-      else gestures.open()
-    } else {
-      setOpen(!open)
-      showPoster()
-    }
   }
   const interactions=['focus','pointerdown','wheel','keydown']
   for(const type of interactions) slot.addEventListener(type,activate,{passive:true})
@@ -197,7 +189,7 @@ export function makeStage(slot) {
     resize.disconnect()
     for(const type of interactions) slot.removeEventListener(type,activate)
     canvas.removeEventListener('webglcontextlost',lost)
-    button.onclick=tip.onclick=hint.onfocusout=null
+    tip.onclick=hint.onfocusout=null
     document.removeEventListener('click',outside)
     document.removeEventListener('keydown',escape)
     document.removeEventListener('visibilitychange',invalidate)

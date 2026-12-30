@@ -30,7 +30,7 @@ npm run dev
 | Atur sudut | Seret mendatar | Geser mendatar | ← atau → |
 | Kembali ke pose awal | Klik dua kali | Ketuk dua kali | Home atau Esc |
 
-Pilih **Lihat paket** untuk melihat semua komponen. Pilih **Burger saja** untuk kembali. Saat WebGL 2 tidak tersedia, penghemat data aktif, atau gerakan dikurangi, tombol tetap dapat mengganti pose gambar.
+Pilih **Lihat paket** untuk melihat semua komponen. Pilih **Burger saja** untuk kembali. Saat WebGL 2 tidak tersedia, penghemat data aktif, atau gerakan dikurangi, gunakan gulir, usapan vertikal, atau tombol ↑ dan ↓ pada gambar untuk mengganti pose.
 
 ## Pemeriksaan lokal
 

@@ -1,5 +1,5 @@
 // The canvas owns just the gestures that change a pose. Page scrolling stays native elsewhere.
-export function bindGestures(canvas, onChange) {
+export function bindGestures(canvas, onChange, {rotatable=true,expanded=false}={}) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const cleanup = []
   const on = (el, name, fn, opts) => {
@@ -9,10 +9,12 @@ export function bindGestures(canvas, onChange) {
   const style = canvas.getAttribute('style')
   const original = ['tabindex','aria-label','aria-keyshortcuts'].map(k=>[k,canvas.getAttribute(k)])
   canvas.tabIndex = 0
-  canvas.setAttribute('aria-label','Model 3D. Gulir ke atas untuk membuka, ke bawah untuk menyatukan. Tahan untuk memutar. Klik dua kali atau tekan Home untuk reset.')
-  canvas.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight Home Escape Space')
-  Object.assign(canvas.style,{touchAction:'pan-y pinch-zoom',cursor:'grab',userSelect:'none',webkitTouchCallout:'none',webkitUserSelect:'none'})
-  let p=0, goal=0, yaw=0, transition=null, frame=0, press=null, lastTap=null
+  const guide='Gulir, usap, atau tekan panah ke atas untuk membuka dan ke bawah untuk menyatukan.'
+  canvas.setAttribute('aria-label',rotatable?guide+' Tahan untuk memutar. Klik dua kali atau tekan Home untuk reset.':guide)
+  canvas.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown Home Escape'+(rotatable?' ArrowLeft ArrowRight Space':''))
+  const cursor=rotatable?'grab':'auto'
+  Object.assign(canvas.style,{touchAction:'pan-y pinch-zoom',cursor,userSelect:'none',webkitTouchCallout:'none',webkitUserSelect:'none'})
+  let p=Number(expanded), goal=p, yaw=0, transition=null, frame=0, press=null, lastTap=null
   let hold=0, spinning=false, stamp=0, keySpin=false
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
   function publish(){
@@ -49,7 +51,7 @@ export function bindGestures(canvas, onChange) {
   function stop(){
     clearTimeout(hold)
     const prior=press
-    press=null;spinning=false;keySpin=false;canvas.style.cursor='grab'
+    press=null;spinning=false;keySpin=false;canvas.style.cursor=cursor
     if(prior?.kind==='pointer'&&canvas.hasPointerCapture(prior.id))canvas.releasePointerCapture(prior.id)
     if(prior?.drag||canvas.dataset.spinning==='true')publish()
   }
@@ -57,7 +59,7 @@ export function bindGestures(canvas, onChange) {
     const next=destination?1:0
     if(!reset&&goal===next)return false
     goal=next
-    if(reduce.matches||instant){
+    if(!rotatable||reduce.matches||instant){
       transition=null;p=goal;if(reset)yaw=0;publish()
     } else {
       transition={from:p,time:performance.now(),duration:reset?300:370,angle:wrap(yaw),reset}
@@ -78,6 +80,7 @@ export function bindGestures(canvas, onChange) {
   function down(kind,id,x,y,at) {
     stop()
     press={id,kind,x,y,at,drag:false,swipe:false,consumed:false,firstYaw:yaw}
+    if(!rotatable)return
     canvas.style.cursor='grabbing'
     hold=setTimeout(()=>{if(press&&!press.drag&&!press.swipe)turnOn()},185)
   }
@@ -92,6 +95,7 @@ export function bindGestures(canvas, onChange) {
     if(!start.drag&&!start.swipe&&Math.max(Math.abs(dx),Math.abs(dy))>6){
       clearTimeout(hold)
       if(Math.abs(dx)>Math.abs(dy)){
+        if(!rotatable){stop();return}
         if(transition?.reset)transition.reset=false
         start.drag=true;start.firstYaw=yaw
       } else if(start.kind==='touch'){
@@ -107,7 +111,7 @@ export function bindGestures(canvas, onChange) {
     if(start.kind==='touch' && (start.drag||start.consumed) && e.cancelable)e.preventDefault()
   }
   on(canvas,'pointerdown',e=>{
-    if(e.pointerType==='touch'||e.button!==0||!e.isPrimary)return
+    if(!rotatable||e.pointerType==='touch'||e.button!==0||!e.isPrimary)return
     down('pointer',e.pointerId,e.clientX,e.clientY,e.timeStamp)
     canvas.setPointerCapture(e.pointerId)
   })
@@ -150,9 +154,10 @@ export function bindGestures(canvas, onChange) {
       case 'ArrowUp':pose(1);break
       case 'ArrowDown':pose(0);break
       case 'ArrowLeft':case 'ArrowRight':
+        if(!rotatable)return
         if(transition)transition.reset=false
         yaw=wrap(yaw+(e.key==='ArrowLeft'?-1:1)*Math.PI/12);publish();break
-      case ' ':if(!e.repeat){stop();keySpin=true;turnOn()}break
+      case ' ':if(!rotatable)return;if(!e.repeat){stop();keySpin=true;turnOn()}break
       case 'Home':case 'Escape':clear();break
       default:return
     }

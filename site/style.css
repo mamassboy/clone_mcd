@@ -78,7 +78,7 @@ body[data-product="meal"] h1 span+span{color:#721612}
 .body-copy{grid-column:1;grid-row:3;align-self:start;position:relative;z-index:2}
 .detail{font-size:clamp(18px,1.48vw,27px);line-height:1.43;letter-spacing:-.022em;max-width:min(21.5em,95%);margin-top:clamp(19px,3.5svh,39px);text-wrap:pretty}
 :is([data-product="meal"],[data-product="chicken"]) .hero .detail,#kentang .detail{color:#411918}
-.actions{margin-top:clamp(22px,4svh,44px);display:flex;align-items:center;gap:clamp(20px,2.35vw,50px)}
+.actions{margin-top:clamp(22px,4svh,44px);display:flex;align-items:center}
 .variant{display:flex;gap:5px;margin-top:18px;width:fit-content;border:1px solid #a30e1c77;border-radius:60px;padding:3px}
 .variant button{font-weight:700;padding:0 25px;border-radius:50px}
 .variant [aria-pressed="true"]{background:#a11019;color:var(--cream)}
@@ -222,7 +222,6 @@ button:active,.pill:active{transform:scale(.965)}
   .thumbnails img{width:3.4em}
   .pill{padding-inline:1.25em}
   .scroll{gap:6px}
-  .actions{gap:20px}
   .services section{padding-inline:4vw}
   .hero .swoop{right:-44%}
   .hero .scroll{font-size:13px}
@@ -235,7 +234,6 @@ button:active,.pill:active{transform:scale(.965)}
   nav a,.official,.more,.pill{font-size:14px}
   .pill{min-height:48px}
   .detail{font-size:17px}
-  .actions{gap:15px}
   .arrows{gap:8px}
   .count{font-size:14px;gap:6px}
   .thumbnails{gap:10px}
@@ -258,11 +256,11 @@ button:active,.pill:active{transform:scale(.965)}
   .hero .swoop{right:-49%;height:143%;transform:rotate(-37deg);top:0}
   .hero .instructions{bottom:0;left:50%}
   .hero .detail{margin:7px auto 18px;max-width:24em;text-wrap:balance}
-  .hero .actions{gap:28px;margin:0}
+  .hero .actions{margin:0}
   .variant{margin:12px auto}
   .hero .seeds{inset:2% 7% 11%}
   .hero .slider-controls{margin-top:2.4svh}
-  .hero .actions .pill,.hero .more{font-size:17px}
+  .hero .more{font-size:17px}
 }
 @media(max-width:760px){
   :root{--gutter:5vw;--header:clamp(62px,8.5svh,78px)}
@@ -295,10 +293,8 @@ button:active,.pill:active{transform:scale(.965)}
   .seeds i:nth-child(4){right:3%}
   .seeds i:nth-child(5){right:10%;bottom:4%}
   .detail,#kentang .detail{font-size:clamp(15px,3.85vw,19px);max-width:min(100%,24em);margin:clamp(8px,1.3svh,20px) auto 0;line-height:1.4;text-wrap:balance}
-  .actions{justify-content:center;gap:clamp(17px,5vw,35px);margin-top:clamp(15px,2.3svh,28px)}
-  .actions .pill,.actions .more{font-size:clamp(14px,3.85vw,18px)}
-  .actions .pill{min-height:clamp(48px,6svh,55px);padding-inline:1.3em}
-  .actions .more{gap:7px}
+  .actions{justify-content:center;margin-top:clamp(15px,2.3svh,28px)}
+  .actions .more{font-size:clamp(14px,3.85vw,18px);gap:7px}
   .variant{margin:12px auto 0}
   .variant button{font-size:14px}
   .hero .slider-controls{grid-template-columns:1fr;gap:9px;padding-top:clamp(8px,1.5svh,18px);margin-top:clamp(20px,3svh,34px)}
@@ -340,9 +336,7 @@ button:active,.pill:active{transform:scale(.965)}
 @media(max-width:360px){
   .header-inner{gap:8px}
   .official{font-size:13px}
-  .actions{gap:13px}
-  .actions .pill{padding-inline:1.02em}
-  .actions .more,.actions .pill{font-size:13px}
+  .actions .more{font-size:13px}
   .detail{font-size:14px}
   .arrows{gap:10px}
   .scroll{font-size:12px}
@@ -362,7 +356,7 @@ button:active,.pill:active{transform:scale(.965)}
   .hero h1{font-size:min(8vw,15svh)}
   .hero .detail{font-size:14px;margin:14px 0}
   .hero .actions{margin-top:0}
-  .hero .actions .pill,.hero .more{font-size:13px;min-height:44px;padding-inline:10px;gap:5px}
+  .hero .more{font-size:13px;min-height:44px;gap:5px}
   .hero .instructions{bottom:0;left:36%}
   .hero .variant{margin:0 0 9px}
   [data-product="meal"] .hero .showcase{min-height:304px;padding-block:8px}

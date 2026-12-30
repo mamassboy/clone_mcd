@@ -25,11 +25,9 @@ test('Promo mengikuti batas hari WIB dan mengabaikan penawaran tanpa syarat',()=
   assert.equal(check('2026-12-15T00:00:00Z',{...offer,terms:''}),false)
 })
 
-test('Semua produk memiliki poster dan label untuk kedua pose',()=>{
+test('Semua produk memiliki teks alternatif dan poster untuk kedua pose',()=>{
   for(const id of [...slides,'fries']){
-    const {alt,action}=products[id]
-    assert.ok(alt)
-    assert.equal(new Set(action).size,2)
+    assert.ok(products[id].alt)
     for(const variant of ['','-small','-mid','-air']){
       if(id==='meal' && variant==='-air') continue // Paket terbuka memakai tiga poster.
       const file='site/media/'+id+variant+'.webp'
